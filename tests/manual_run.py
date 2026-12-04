@@ -5,7 +5,11 @@ import numpy as np
 import pandas as pd
 import logging
 
-from src.el1xr_opt.Modules.oM_Sequence import routine
+from el1xr_opt.Modules.oM_Sequence import routine
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+# Set EL1XR_SOLVER=gurobi to use Gurobi. HiGHS needs no licence.
+SOLVER = os.environ.get("EL1XR_SOLVER", "highs")
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -28,10 +32,10 @@ def setup_test_case(case_name):
         # dir=os.path.abspath(
         #     os.path.join(os.path.dirname(__file__), "../src/el1xr_opt")
         # ),
-        dir=r"C:\Users\Erik\Documents\GitHub\el1xr_opt\data\EEM26",
+        dir=os.path.join(REPO, "data", "EEM26"),
         # dir=r"C:\Users\erikal\OneDrive - RISE\Aurora - EPS - Main\WS2\MS3_executions\Cases",
         case=case_name,
-        solver="gurobi",  # You can change the solver here
+        solver=SOLVER,
         # date of 2023-01-01 01:00:00, to ensure consistent results across runs
         date= datetime.datetime(2023, 1, 1, 1, 0, 0),
         rawresults="False",
@@ -114,7 +118,11 @@ def test_el1xr_opt_run():
             assert model is not None, f"{case_name} failed: model is None."
             logger.info(f"{case_name} passed. Total system cost: {model.eTotalSCost}")
             print(f"{case_name} - Total system cost: {model.eTotalSCost}")  # Added print for console feedback
-            np.testing.assert_approx_equal(pyo.value(model.eTotalSCost), EXPECTED_COSTS[case_name])
+            # The expected cost comes from Gurobi. EEM26 has unit-commitment
+            # binaries, so another solver only matches it within its MIP gap
+            # (same 2.5e-2 tolerance as tests/test_run.py).
+            rtol = 1e-7 if SOLVER == "gurobi" else 2.5e-2
+            np.testing.assert_allclose(pyo.value(model.eTotalSCost), EXPECTED_COSTS[case_name], rtol=rtol)
 
 
 # Run the test function
