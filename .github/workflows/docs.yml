@@ -14,7 +14,7 @@ on:
 
 jobs:
   build-docs:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # ubuntu-latest (26.04) ships Graphviz 14 without the neato layout
     steps:
       - uses: actions/checkout@v4
 
